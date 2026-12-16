@@ -1,0 +1,54 @@
+name: Windows build
+run-name: Windows build ${{ github.ref_name }}
+
+# Builds SerialPlot for Windows and uploads the result under "Artifacts"
+# on the workflow run page. Can also be started by hand (Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - "claude/**"
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.4.0
+          modules: qtserialport
+          arch: win64_mingw
+
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -G 'Unix Makefiles' -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+
+      - name: Build
+        run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+
+      - name: Package installer
+        run: cmake --build ${{github.workspace}}/build -t package
+
+      - name: Make portable folder
+        run: cmake --install ${{github.workspace}}/build --prefix ${{github.workspace}}/portable
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: serialplot-windows-installer
+          path: build/*win64.exe
+          if-no-files-found: error
+
+      - name: Upload portable version
+        uses: actions/upload-artifact@v4
+        with:
+          name: serialplot-windows-portable
+          path: portable/
+          if-no-files-found: error
