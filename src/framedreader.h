@@ -76,6 +76,8 @@ private:
     /// points to the readSampleAs function for currently selected number format
     double (FramedReader::*readSample)();
     template<typename T> double readSampleAs();
+    /// Reads 1 sample of 3 bytes (24 bit) integer, signed or unsigned.
+    template<bool isSigned> double readSample24();
     /// reads payload portion of the frame, calculates checksum and commits data
     /// @note should be called only if there are enough bytes on device
     void readFrameDataAndCheck();

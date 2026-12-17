@@ -85,6 +85,14 @@ void BinaryStreamReader::onNumberFormatChanged(NumberFormat numberFormat)
             sampleSize = sizeof(quint32);
             readSample = &BinaryStreamReader::readSampleAs<quint32>;
             break;
+        case NumberFormat_uint24:
+            sampleSize = 3;
+            readSample = &BinaryStreamReader::readSample24<false>;
+            break;
+        case NumberFormat_int24:
+            sampleSize = 3;
+            readSample = &BinaryStreamReader::readSample24<true>;
+            break;
         case NumberFormat_int32:
             sampleSize = sizeof(qint32);
             readSample = &BinaryStreamReader::readSampleAs<qint32>;
@@ -180,6 +188,22 @@ template<typename T> double BinaryStreamReader::readSampleAs()
     }
 
     return double(data);
+}
+
+template<bool isSigned> double BinaryStreamReader::readSample24()
+{
+    unsigned char b[3];
+
+    _device->read((char*) b, 3);
+
+    quint32 v;
+    if (_settingsWidget.endianness() == LittleEndian)
+        v = quint32(b[0]) | (quint32(b[1]) << 8) | (quint32(b[2]) << 16);
+    else
+        v = quint32(b[2]) | (quint32(b[1]) << 8) | (quint32(b[0]) << 16);
+
+    if (isSigned && (v & 0x800000)) return double(qint32(v) - 0x1000000);
+    return double(v);
 }
 
 void BinaryStreamReader::saveSettings(QSettings* settings)

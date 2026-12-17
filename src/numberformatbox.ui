@@ -93,6 +93,26 @@
     </widget>
    </item>
    <item>
+    <widget class="QRadioButton" name="rbUint24">
+     <property name="toolTip">
+      <string>unsigned 3 bytes integer</string>
+     </property>
+     <property name="text">
+      <string>uint24</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QRadioButton" name="rbInt24">
+     <property name="toolTip">
+      <string>signed 3 bytes integer</string>
+     </property>
+     <property name="text">
+      <string>int24</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QRadioButton" name="rbFloat">
      <property name="toolTip">
       <string>4 bytes floating point number</string>

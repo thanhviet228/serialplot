@@ -59,6 +59,8 @@ private:
      * calling this function.
      */
     template<typename T> double readSampleAs();
+    /// Reads 1 sample of 3 bytes (24 bit) integer, signed or unsigned.
+    template<bool isSigned> double readSample24();
 
     unsigned readData() override;
 
