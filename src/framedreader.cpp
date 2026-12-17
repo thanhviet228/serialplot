@@ -96,6 +96,14 @@ void FramedReader::onNumberFormatChanged(NumberFormat numberFormat)
             sampleSize = sizeof(quint32);
             readSample = &FramedReader::readSampleAs<quint32>;
             break;
+        case NumberFormat_uint24:
+            sampleSize = 3;
+            readSample = &FramedReader::readSample24<false>;
+            break;
+        case NumberFormat_int24:
+            sampleSize = 3;
+            readSample = &FramedReader::readSample24<true>;
+            break;
         case NumberFormat_int32:
             sampleSize = sizeof(qint32);
             readSample = &FramedReader::readSampleAs<qint32>;
@@ -333,6 +341,27 @@ void FramedReader::readFrameDataAndCheck()
     {
         qCritical() << "Checksum failed! Received:" << rChecksum << "Calculated:" << calcChecksum;
     }
+}
+
+template<bool isSigned> double FramedReader::readSample24()
+{
+    unsigned char b[3];
+
+    _device->read((char*) b, 3);
+
+    if (checksumEnabled)
+    {
+        calcChecksum += b[0] + b[1] + b[2];
+    }
+
+    quint32 v;
+    if (_settingsWidget.endianness() == LittleEndian)
+        v = quint32(b[0]) | (quint32(b[1]) << 8) | (quint32(b[2]) << 16);
+    else
+        v = quint32(b[2]) | (quint32(b[1]) << 8) | (quint32(b[0]) << 16);
+
+    if (isSigned && (v & 0x800000)) return double(qint32(v) - 0x1000000);
+    return double(v);
 }
 
 template<typename T> double FramedReader::readSampleAs()

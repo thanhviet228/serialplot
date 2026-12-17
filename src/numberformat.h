@@ -32,6 +32,8 @@ enum NumberFormat
     NumberFormat_int32,
     NumberFormat_float,
     NumberFormat_double,
+    NumberFormat_uint24,
+    NumberFormat_int24,
     NumberFormat_INVALID ///< used for error cases
 };
 

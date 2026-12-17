@@ -35,6 +35,8 @@ NumberFormatBox::NumberFormatBox(QWidget *parent) :
     buttonGroup.addButton(ui->rbInt32,  NumberFormat_int32);
     buttonGroup.addButton(ui->rbFloat,  NumberFormat_float);
     buttonGroup.addButton(ui->rbDouble,  NumberFormat_double);
+    buttonGroup.addButton(ui->rbUint24, NumberFormat_uint24);
+    buttonGroup.addButton(ui->rbInt24,  NumberFormat_int24);
 
     connect(&buttonGroup, &QButtonGroup::idToggled,
             this, &NumberFormatBox::onButtonToggled);
