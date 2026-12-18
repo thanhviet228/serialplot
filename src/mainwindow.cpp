@@ -262,6 +262,18 @@ MainWindow::MainWindow(QWidget *parent) :
     QObject::connect(ui->actionDemoMode, &QAction::toggled,
                      plotMan, &PlotManager::showDemoIndicator);
 
+    // init log tab: clear button and received text display
+    ui->ptLog->setMaximumBlockCount(5000);
+    connect(ui->pbClearLog, &QPushButton::clicked, ui->ptLog, &QPlainTextEdit::clear);
+    connect(ui->cbLogRx, &QCheckBox::toggled, [this](bool checked)
+            {
+                rxLineBuffer.clear();
+                dataFormatPanel.setRxTap(checked);
+            });
+    connect(&dataFormatPanel, &DataFormatPanel::rxBytes,
+            this, &MainWindow::onRxBytes);
+    dataFormatPanel.setRxTap(ui->cbLogRx->isChecked());
+
     // init stream connections
     connect(&dataFormatPanel, &DataFormatPanel::sourceChanged,
             this, &MainWindow::onSourceChanged);
@@ -369,8 +381,47 @@ void MainWindow::setupAboutDialog()
     uiAboutDialog.lbAbout->setText(aboutText);
 }
 
+/// Returns true if the received line looks like human readable text
+/// (and not binary or numeric sample data)
+static bool looksLikeText(const QString& s)
+{
+    if (s.contains(QChar::ReplacementCharacter)) return false;
+
+    int letters = 0;
+    for (const QChar& c : s)
+    {
+        if (c.unicode() < 0x20 && c != '\t') return false;
+        if (c.isLetter()) letters++;
+    }
+    return letters >= 3;
+}
+
+void MainWindow::onRxBytes(const QByteArray& bytes)
+{
+    rxLineBuffer.append(bytes);
+
+    int idx;
+    while ((idx = rxLineBuffer.indexOf('\n')) >= 0)
+    {
+        QByteArray raw = rxLineBuffer.left(idx);
+        rxLineBuffer.remove(0, idx + 1);
+        if (raw.endsWith('\r')) raw.chop(1);
+
+        QString line = QString::fromUtf8(raw);
+        if (!line.trimmed().isEmpty() && looksLikeText(line))
+        {
+            ui->ptLog->appendPlainText(line);
+        }
+    }
+
+    // binary data may never contain a newline, don't grow forever
+    if (rxLineBuffer.size() > 4096) rxLineBuffer.clear();
+}
+
 void MainWindow::onPortToggled(bool open)
 {
+    rxLineBuffer.clear();
+
     // make sure demo mode is disabled
     if (open && isDemoRunning()) enableDemo(false);
     ui->actionDemoMode->setEnabled(!open);

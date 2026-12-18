@@ -61,10 +61,14 @@ public:
 public slots:
     void pause(bool);
     void enableDemo(bool); // demo shouldn't be enabled when port is open
+    /// Enable/disable forwarding of raw received bytes (`rxBytes` signal)
+    void setRxTap(bool enabled);
 
 signals:
     /// Active (selected) reader has changed.
     void sourceChanged(Source* source);
+    /// Raw bytes consumed by the active reader (if RX tap is enabled)
+    void rxBytes(const QByteArray& bytes);
 
 private:
     Ui::DataFormatPanel *ui;

@@ -75,6 +75,14 @@ private:
     /// Used to refresh pinout signal leds periodically
     QTimer pinUpdateTimer;
 
+    /// Used to retry opening the port after it is lost (device unplugged, reset ...)
+    QTimer reconnectTimer;
+    /// Name of the port to be reopened automatically
+    QString reconnectPortName;
+
+    /// Applies UI port settings to the (just opened) port and starts pin updates
+    void applyPortSettings();
+
     /// Returns the currently selected (entered) "portName" in the UI
     QString selectedPortName();
     /// Returns currently selected parity as text to be saved in settings
@@ -99,6 +107,7 @@ private slots:
     void onTbPortListActivated(int index);
     void onPortError(QSerialPort::SerialPortError error);
     void updatePinLeds(void);
+    void tryReconnect();
 
 signals:
     void portToggled(bool open);

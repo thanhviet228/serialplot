@@ -43,6 +43,7 @@ DataFormatPanel::DataFormatPanel(QSerialPort* port, QWidget *parent) :
     // initalize default reader
     currentReader = &bsReader;
     bsReader.enable();
+    connect(&bsReader, &AbstractReader::rxBytes, this, &DataFormatPanel::rxBytes);
     ui->rbBinary->setChecked(true);
     ui->horizontalLayout->addWidget(bsReader.settingsWidget(), 1);
 
@@ -114,6 +115,13 @@ bool DataFormatPanel::isDemoEnabled() const
     return currentReader == &demoReader;
 }
 
+void DataFormatPanel::setRxTap(bool enabled)
+{
+    bsReader.setRxTap(enabled);
+    asciiReader.setRxTap(enabled);
+    framedReader.setRxTap(enabled);
+}
+
 void DataFormatPanel::selectReader(AbstractReader* reader)
 {
     currentReader->enable(false);
@@ -121,6 +129,7 @@ void DataFormatPanel::selectReader(AbstractReader* reader)
 
     // re-connect signals
     disconnect(currentReader, 0, this, 0);
+    connect(reader, &AbstractReader::rxBytes, this, &DataFormatPanel::rxBytes);
 
     // switch the settings widget
     ui->horizontalLayout->removeWidget(currentReader->settingsWidget());

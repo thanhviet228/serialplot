@@ -47,7 +47,16 @@ void AbstractReader::enable(bool enabled)
 
 void AbstractReader::onDataReady()
 {
-    bytesRead += readData();
+    QByteArray peeked;
+    if (rxTap) peeked = _device->peek(_device->bytesAvailable());
+
+    unsigned n = readData();
+    bytesRead += n;
+
+    if (n > 0 && !peeked.isEmpty())
+    {
+        emit rxBytes(peeked.left(n));
+    }
 }
 
 unsigned AbstractReader::getBytesRead()
