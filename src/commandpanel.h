@@ -21,6 +21,7 @@
 #define COMMANDPANEL_H
 
 #include <QWidget>
+#include <QComboBox>
 #include <QSerialPort>
 #include <QByteArray>
 #include <QList>
@@ -58,6 +59,8 @@ signals:
 
 private:
     Ui::CommandPanel *ui;
+    /// Line ending appended to ASCII commands
+    QComboBox* cbLineEnding;
     QSerialPort* serialPort;
     QMenu _menu;
     QAction _newCommandAction;

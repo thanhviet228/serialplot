@@ -18,6 +18,8 @@
 */
 
 #include <QByteArray>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QtDebug>
 
 #include "commandpanel.h"
@@ -35,6 +37,22 @@ CommandPanel::CommandPanel(QSerialPort* port, QWidget *parent) :
     auto layout = new QVBoxLayout();
     layout->setSpacing(0);
     ui->scrollAreaWidgetContents->setLayout(layout);
+
+    // line ending selection, placed next to the "New Command" button
+    cbLineEnding = new QComboBox(this);
+    cbLineEnding->addItem(tr("None"), "");
+    cbLineEnding->addItem(tr("LF (\\n)"), "\n");
+    cbLineEnding->addItem(tr("CR (\\r)"), "\r");
+    cbLineEnding->addItem(tr("CR+LF (\\r\\n)"), "\r\n");
+    cbLineEnding->setCurrentIndex(1); // LF, like Arduino Serial Monitor "Newline"
+    cbLineEnding->setToolTip(tr("Line ending appended to ASCII commands (like the "
+                                "Arduino Serial Monitor setting). HEX commands are sent as is."));
+    ui->verticalLayout->removeWidget(ui->pbNew);
+    auto bottomLayout = new QHBoxLayout();
+    bottomLayout->addWidget(ui->pbNew, 1);
+    bottomLayout->addWidget(new QLabel(tr("Line ending:"), this));
+    bottomLayout->addWidget(cbLineEnding);
+    ui->verticalLayout->addLayout(bottomLayout);
 
     connect(ui->pbNew, &QPushButton::clicked, this, &CommandPanel::newCommand);
     connect(&_newCommandAction, &QAction::triggered, this, &CommandPanel::newCommand);
@@ -58,7 +76,15 @@ CommandWidget* CommandPanel::newCommand()
     command->setName(tr("Command ") + QString::number(command_name_counter));
     ui->scrollAreaWidgetContents->layout()->addWidget(command);
     command->setFocusToEdit();
-    connect(command, &CommandWidget::sendCommand, this, &CommandPanel::sendCommand);
+    connect(command, &CommandWidget::sendCommand, this,
+            [this, command](QByteArray data)
+            {
+                if (command->isASCIIMode())
+                {
+                    data.append(cbLineEnding->currentData().toString().toLatin1());
+                }
+                sendCommand(data);
+            });
     connect(command, &CommandWidget::focusRequested, this, &CommandPanel::focusRequested);
     _menu.addAction(command->sendAction());
 
@@ -116,6 +142,7 @@ unsigned CommandPanel::numOfCommands()
 void CommandPanel::saveSettings(QSettings* settings)
 {
     settings->beginGroup(SettingGroup_Commands);
+    settings->setValue(SG_Commands_LineEnding, cbLineEnding->currentIndex());
     settings->beginWriteArray(SG_Commands_Command);
     for (int i = 0; i < commands.size(); i ++)
     {
@@ -141,6 +168,8 @@ void CommandPanel::loadSettings(QSettings* settings)
 
     // load commands
     settings->beginGroup(SettingGroup_Commands);
+    int le = settings->value(SG_Commands_LineEnding, 1).toInt();
+    if (le >= 0 && le < cbLineEnding->count()) cbLineEnding->setCurrentIndex(le);
     unsigned size = settings->beginReadArray(SG_Commands_Command);
 
     for (unsigned i = 0; i < size; i ++)
