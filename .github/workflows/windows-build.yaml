@@ -44,16 +44,25 @@ jobs:
       - name: Make portable folder
         run: cmake --install ${{github.workspace}}/build --prefix ${{github.workspace}}/portable
 
+      - name: Give the installer a unique name
+        shell: bash
+        run: |
+          TAG="build${{ github.run_number }}-$(echo "${{ github.sha }}" | cut -c1-7)"
+          echo "BUILD_TAG=$TAG" >> "$GITHUB_ENV"
+          for f in build/*win64.exe; do
+            mv "$f" "${f%.exe}-$TAG.exe"
+          done
+
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: serialplot-windows-installer
+          name: serialplot-windows-installer-${{ env.BUILD_TAG }}
           path: build/*win64.exe
           if-no-files-found: error
 
       - name: Upload portable version
         uses: actions/upload-artifact@v4
         with:
-          name: serialplot-windows-portable
+          name: serialplot-windows-portable-${{ env.BUILD_TAG }}
           path: portable/
           if-no-files-found: error
