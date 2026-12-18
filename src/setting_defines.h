@@ -108,6 +108,7 @@ const char SG_Commands_Command[] = "command";
 const char SG_Commands_Name[] = "name";
 const char SG_Commands_Type[] = "type";
 const char SG_Commands_Data[] = "data";
+const char SG_Commands_LineEnding[] = "lineEnding";
 
 // record panel settings keys
 const char SG_Record_AutoIncrement[]    = "autoIncrement";
