@@ -57,7 +57,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: serialplot-windows-installer-${{ env.BUILD_TAG }}
-          path: build/*win64.exe
+          path: build/*win64-build*.exe
           if-no-files-found: error
 
       - name: Upload portable version
