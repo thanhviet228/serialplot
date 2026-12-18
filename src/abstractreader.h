@@ -52,7 +52,13 @@ public:
     /// Read and 'zero' the byte counter
     unsigned getBytesRead();
 
+    /// Enables/disables emitting of `rxBytes` for every chunk consumed
+    void setRxTap(bool enabled) { rxTap = enabled; }
+
 signals:
+    /// Raw bytes consumed from the device (only if RX tap is enabled)
+    void rxBytes(const QByteArray& bytes);
+
     // TODO: should we keep this?
     void numOfChannelsChanged(unsigned);
 
@@ -82,6 +88,7 @@ protected:
 
 private:
     unsigned bytesRead;
+    bool rxTap = false;
 
 private slots:
     void onDataReady();

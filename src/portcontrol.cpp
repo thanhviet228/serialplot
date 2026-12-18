@@ -154,6 +154,9 @@ PortControl::PortControl(QSerialPort* port, QWidget* parent) :
     ui->ledRI->setColor(Qt::yellow);
     ui->ledCTS->setColor(Qt::yellow);
 
+    reconnectTimer.setInterval(1000); // ms
+    connect(&reconnectTimer, &QTimer::timeout, this, &PortControl::tryReconnect);
+
     pinUpdateTimer.setInterval(1000); // ms
     connect(&pinUpdateTimer, &QTimer::timeout, this, &PortControl::updatePinLeds);
 
@@ -255,6 +258,10 @@ void PortControl::selectFlowControl(int flowControl)
 
 void PortControl::togglePort()
 {
+    // user (or any explicit toggle) cancels pending automatic reconnect
+    reconnectTimer.stop();
+    reconnectPortName.clear();
+
     if (serialPort->isOpen())
     {
         pinUpdateTimer.stop();
@@ -295,26 +302,65 @@ void PortControl::togglePort()
         // open port
         if (serialPort->open(QIODevice::ReadWrite))
         {
-            // set port settings
-            _selectBaudRate(ui->cbBaudRate->currentText());
-            selectParity((QSerialPort::Parity) parityButtons.checkedId());
-            selectDataBits((QSerialPort::DataBits) dataBitsButtons.checkedId());
-            selectStopBits((QSerialPort::StopBits) stopBitsButtons.checkedId());
-            selectFlowControl((QSerialPort::FlowControl) flowControlButtons.checkedId());
-
-            // set output signals
-            serialPort->setDataTerminalReady(ui->ledDTR->isOn());
-            serialPort->setRequestToSend(ui->ledRTS->isOn());
-
-            // update pin signals
-            updatePinLeds();
-            pinUpdateTimer.start();
+            applyPortSettings();
 
             qDebug() << "Opened port:" << serialPort->portName();
             emit portToggled(true);
         }
     }
     openAction.setChecked(serialPort->isOpen());
+}
+
+void PortControl::applyPortSettings()
+{
+    // set port settings
+    _selectBaudRate(ui->cbBaudRate->currentText());
+    selectParity((QSerialPort::Parity) parityButtons.checkedId());
+    selectDataBits((QSerialPort::DataBits) dataBitsButtons.checkedId());
+    selectStopBits((QSerialPort::StopBits) stopBitsButtons.checkedId());
+    selectFlowControl((QSerialPort::FlowControl) flowControlButtons.checkedId());
+
+    // set output signals
+    serialPort->setDataTerminalReady(ui->ledDTR->isOn());
+    serialPort->setRequestToSend(ui->ledRTS->isOn());
+
+    // update pin signals
+    updatePinLeds();
+    pinUpdateTimer.start();
+}
+
+void PortControl::tryReconnect()
+{
+    if (reconnectPortName.isEmpty() || serialPort->isOpen())
+    {
+        reconnectTimer.stop();
+        return;
+    }
+
+    // wait until the device shows up again
+    bool found = false;
+    for (const QSerialPortInfo& info : QSerialPortInfo::availablePorts())
+    {
+        if (info.portName() == reconnectPortName)
+        {
+            found = true;
+            break;
+        }
+    }
+    if (!found) return;
+
+    serialPort->setPortName(reconnectPortName);
+    if (serialPort->open(QIODevice::ReadWrite))
+    {
+        reconnectTimer.stop();
+        reconnectPortName.clear();
+
+        applyPortSettings();
+        loadPortList();
+        qDebug() << "Reconnected port:" << serialPort->portName();
+        openAction.setChecked(true);
+        emit portToggled(true);
+    }
 }
 
 void PortControl::selectListedPort(QString portName)
@@ -396,7 +442,12 @@ void PortControl::onPortError(QSerialPort::SerialPortError error)
             if (serialPort->isOpen())
             {
                 qWarning() << "Closing port on resource error: " << serialPort->portName();
+                QString lostPort = serialPort->portName();
                 togglePort();
+                // try to reconnect automatically when the device comes back
+                reconnectPortName = lostPort;
+                reconnectTimer.start();
+                qDebug() << "Waiting to reconnect:" << lostPort;
             }
             loadPortList();
             break;

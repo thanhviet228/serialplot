@@ -66,6 +66,8 @@ public:
     void messageHandler(QtMsgType type, const QString &logString, const QString &msg);
 
 private:
+    /// Incomplete received line (for the RX text log)
+    QByteArray rxLineBuffer;
     Ui::MainWindow *ui;
 
     QDialog aboutDialog;
@@ -117,6 +119,8 @@ private:
 
 private slots:
     void onPortToggled(bool open);
+    /// Collects raw received bytes and prints text lines into the log
+    void onRxBytes(const QByteArray& bytes);
     void onSourceChanged(Source* source);
     void onNumOfSamplesChanged(int value);
 
